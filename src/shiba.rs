@@ -424,12 +424,14 @@ impl Actor {
         let mut desired_speed = 0.0;
         let mut desired_heading = self.heading;
         let mut steer = false;
-        let arrival_scale = scale_px(cols, rows, self.z, 1.0);
+        let css_w = cols * CELL_W;
+        let css_h = rows * CELL_H;
+        let arrival_scale = scale_px(css_w, css_h, self.z, 1.0);
 
         if self.fetch != Fetch::Idle {
-            let bx = (self.ball.x - self.x) * cols;
+            let bx = (self.ball.x - self.x) * css_w;
             let z_slope = (PERSP * self.z.max(0.04).powf(PERSP - 1.0)).max(0.32);
-            let bz = ((self.ball.z - self.z) * rows * (YARD_BOT - YARD_TOP) * z_slope) / 0.68;
+            let bz = ((self.ball.z - self.z) * css_h * (YARD_BOT - YARD_TOP) * z_slope) / 0.68;
             let dist = (bx * bx + bz * bz).sqrt();
             match self.fetch {
                 Fetch::Alert => {
@@ -445,14 +447,13 @@ impl Actor {
                     // ball does not keep swinging the bearing to the side.
                     let pred_x = (self.ball.x + self.ball.vx * 0.25).clamp(0.08, 0.92);
                     let pred_z = (self.ball.z + self.ball.vz * 0.25).clamp(0.1, 0.92);
-                    let pdx = (pred_x - self.x) * cols;
-                    let pdz = ((pred_z - self.z) * rows * (YARD_BOT - YARD_TOP) * z_slope) / 0.68;
+                    let pdx = (pred_x - self.x) * css_w;
+                    let pdz = ((pred_z - self.z) * css_h * (YARD_BOT - YARD_TOP) * z_slope) / 0.68;
                     let pdist = (pdx * pdx + pdz * pdz).sqrt();
                     desired_heading = pdz.atan2(pdx);
                     steer = true;
                     desired_speed = 1.7 * clamp(pdist / (arrival_scale * 1.2), 0.5, 1.0);
-                    if dist < (scale_px(cols, rows, self.z, 1.0) * 0.44).max(2.5)
-                        && self.ball.h < 0.1
+                    if dist < arrival_scale * 0.44 && self.ball.h < 0.1
                     {
                         self.fetch = Fetch::Pickup;
                         self.fetch_timer = 0.26;
@@ -469,8 +470,8 @@ impl Actor {
                     }
                 }
                 Fetch::Returning => {
-                    let dx = (self.target_x - self.x) * cols;
-                    let dz = (self.target_z - self.z) * rows * (YARD_BOT - YARD_TOP);
+                    let dx = (self.target_x - self.x) * css_w;
+                    let dz = (self.target_z - self.z) * css_h * (YARD_BOT - YARD_TOP);
                     let d = (dx * dx + dz * dz).sqrt();
                     desired_heading = dz.atan2(dx);
                     steer = true;
@@ -507,8 +508,8 @@ impl Actor {
                 self.pick_behavior(theme);
             }
             if self.behavior == Behavior::Trot {
-                let dx = (self.target_x - self.x) * cols;
-                let dz = (self.target_z - self.z) * rows * (YARD_BOT - YARD_TOP);
+                let dx = (self.target_x - self.x) * css_w;
+                let dz = (self.target_z - self.z) * css_h * (YARD_BOT - YARD_TOP);
                 let dist = (dx * dx + dz * dz).sqrt();
                 if dist < arrival_scale * 0.42 {
                     let r = self.rand();
@@ -555,8 +556,8 @@ impl Actor {
 
         self.speed = lerp(self.speed, desired_speed, 1.0 - (-4.0 * dt).exp());
         let scale = arrival_scale;
-        let yard_w = cols.max(1.0);
-        let yard_h = (rows * (YARD_BOT - YARD_TOP)).max(1.0);
+        let yard_w = css_w.max(1.0);
+        let yard_h = (css_h * (YARD_BOT - YARD_TOP)).max(1.0);
         let z_slope = (PERSP * self.z.max(0.04).powf(PERSP - 1.0)).max(0.32);
         let prev_x = self.x;
         let prev_z = self.z;
@@ -921,8 +922,8 @@ impl Actor {
 
         let head_yaw = clamp(self.look_yaw, -0.72, 0.72);
         let ear_tilt = 0.06 - run * 0.26 - self.nap * 0.22 + if self.stretch > 0.5 { -0.22 } else { 0.0 };
-        let tail_pitch = 0.06 + self.sniff * 0.12 + self.stretch * 0.14 - self.nap * 0.28;
-        let tail_curl = 1.0 - self.nap * 0.12;
+        let tail_pitch = 0.06 + self.sniff * 0.12 + self.stretch * 0.14 - self.nap * 0.5;
+        let tail_curl = lerp(1.0, 0.22, self.nap);
         let wag_freq = if self.pet_timer > 0.1 {
             9.5
         } else if self.stretch > 0.5 {
