@@ -437,10 +437,18 @@ impl Actor {
                 Fetch::Alert => {
                     desired_heading = bz.atan2(bx);
                     steer = true;
-                    desired_speed = 0.05;
+                    desired_speed = 0.0;
                     if self.fetch_timer <= 0.0 {
                         self.fetch = Fetch::Chasing;
                     }
+                }
+                Fetch::Chasing if self.ball.h >= 0.01
+                    || (self.ball.vx * self.ball.vx + self.ball.vz * self.ball.vz).sqrt() >= 0.08 =>
+                {
+                    // Watch the ball until it has settled.
+                    desired_heading = bz.atan2(bx);
+                    steer = true;
+                    desired_speed = 0.0;
                 }
                 Fetch::Chasing => {
                     // Aim where the ball will be, not where it is, so a bouncing
@@ -1442,7 +1450,7 @@ fn classify(s: &Prepared, p: V3) -> u8 {
                 d_surf = seg;
             }
         }
-        if d_surf < 0.05 {
+        if d_surf < 0.02 {
             let d_tail = ((p.x - s.tail_cx).powi(2) + (p.y - s.tail_cy).powi(2)).sqrt();
             return if d_tail >= 0.14 * pose.tail_curl {
                 MAT_URAJIRO
