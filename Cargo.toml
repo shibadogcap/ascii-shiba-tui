@@ -1,0 +1,10 @@
+[package]
+name = "ascii-shiba"
+version = "0.1.0"
+edition = "2021"
+description = "Terminal port of the ascii-shibainu engine: a Tokyo sky and an SDF shiba in truecolor ASCII"
+license = "MIT"
+repository = "https://github.com/shibadogcap/ascii-shiba-tui"
+
+[dependencies]
+crossterm = "0.28"
