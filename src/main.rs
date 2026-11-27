@@ -1054,9 +1054,14 @@ fn main() -> io::Result<()> {
             actor.update(1.0 / 30.0, &theme, cols as f64, rows as f64);
         }
         if std::env::var("ASCII_SHIBA_DEBUG").is_ok() {
+            let p = actor.pose();
             eprintln!(
-                "sim {:.1}s x {:.3} z {:.3} heading {:.2} fetch {:?} speed {:.2}",
-                cfg.sim, actor.x, actor.z, actor.heading, actor.fetch, actor.speed
+                "sim {:.1}s x {:.3} z {:.3} ball=({:.2},{:.2}) heading {:.2} fetch {:?} speed {:.2} paws fr=({:.2},{:.2}) fl=({:.2},{:.2}) hr=({:.2},{:.2}) hl=({:.2},{:.2})",
+                cfg.sim, actor.x, actor.z, actor.ball.x, actor.ball.z, actor.heading, actor.fetch, actor.speed,
+                p.front_right.paw.x, p.front_right.paw.z,
+                p.front_left.paw.x, p.front_left.paw.z,
+                p.hind_right.paw.x, p.hind_right.paw.z,
+                p.hind_left.paw.x, p.hind_left.paw.z
             );
         }
     } else if let Some(b) = &cfg.behavior {

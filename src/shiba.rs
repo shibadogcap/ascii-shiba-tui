@@ -424,13 +424,14 @@ impl Actor {
 
         if self.fetch != Fetch::Idle {
             let bx = (self.ball.x - self.x) * cols;
-            let bz = (self.ball.z - self.z) * rows * (YARD_BOT - YARD_TOP);
+            let z_slope = (PERSP * self.z.max(0.04).powf(PERSP - 1.0)).max(0.32);
+            let bz = ((self.ball.z - self.z) * rows * (YARD_BOT - YARD_TOP) * z_slope) / 0.68;
             let dist = (bx * bx + bz * bz).sqrt();
             match self.fetch {
                 Fetch::Alert => {
                     desired_heading = bz.atan2(bx);
                     steer = true;
-                    desired_speed = 0.15;
+                    desired_speed = 0.05;
                     if self.fetch_timer <= 0.0 {
                         self.fetch = Fetch::Chasing;
                     }
@@ -439,8 +440,8 @@ impl Actor {
                     desired_heading = bz.atan2(bx);
                     steer = true;
                     desired_speed = 1.7 * clamp(dist / (arrival_scale * 1.2), 0.5, 1.0);
-                    if dist < (scale_px(cols, rows, self.z, 1.0) * 0.5).max(2.5)
-                        && self.ball.h < 0.12
+                    if dist < (scale_px(cols, rows, self.z, 1.0) * 0.44).max(2.5)
+                        && self.ball.h < 0.1
                     {
                         self.fetch = Fetch::Pickup;
                         self.fetch_timer = 0.26;
@@ -478,6 +479,10 @@ impl Actor {
                     }
                 }
                 Fetch::Idle => {}
+            }
+            // Turn first when the target is far off the nose, then run.
+            if angle_diff(desired_heading, self.heading).abs() > 1.0 {
+                desired_speed = 0.0;
             }
             if self.ball.caught {
                 self.ball.x = self.x + self.heading.cos() * 0.05;
@@ -527,9 +532,15 @@ impl Actor {
         self.particles.retain(|p| p.3 < p.4);
 
         let err = angle_diff(desired_heading, self.heading);
-        let turn = clamp(err * 2.2, -2.6, 2.6);
-        self.turn_rate = turn;
-        self.heading += turn * dt;
+        // Bicycle-arc steering: the turn rate is bounded by the current speed and
+        // the turn radius, so the body never spins on planted paws.
+        let min_turn_radius = if self.fetch == Fetch::Chasing { 0.62 } else { 0.88 };
+        // A dog pivots briskly even when it is barely moving, so the body faces the
+        // target before it travels; otherwise it slides sideways along its old heading.
+        let max_curvature = (self.speed / min_turn_radius).max(1.6);
+        let target_turn = clamp(err * 2.1, -max_curvature, max_curvature);
+        self.turn_rate = lerp(self.turn_rate, target_turn, 1.0 - (-4.8 * dt).exp());
+        self.heading += self.turn_rate * dt;
 
         self.speed = lerp(self.speed, desired_speed, 1.0 - (-4.0 * dt).exp());
         let scale = arrival_scale;
@@ -728,7 +739,8 @@ impl Actor {
                 let ideal_x = self.world_x + self.feet[i].sock_x * ch - self.feet[i].sock_z * sh;
                 let ideal_z = self.world_z + self.feet[i].sock_x * sh + self.feet[i].sock_z * ch;
                 let err = ((self.feet[i].wx - ideal_x).powi(2) + (self.feet[i].wz - ideal_z).powi(2)).sqrt();
-                if flags[i] || err > foot_travel * 0.85 {
+                let gate = if self.speed < 0.1 { foot_travel * 0.45 } else { foot_travel * 0.85 };
+                if flags[i] || err > gate {
                     self.launch_step(i, false, cycle_dist, swing_duty, foot_travel);
                 }
             }
