@@ -442,14 +442,6 @@ impl Actor {
                         self.fetch = Fetch::Chasing;
                     }
                 }
-                Fetch::Chasing if self.ball.h >= 0.01
-                    || (self.ball.vx * self.ball.vx + self.ball.vz * self.ball.vz).sqrt() >= 0.08 =>
-                {
-                    // Watch the ball until it has settled.
-                    desired_heading = bz.atan2(bx);
-                    steer = true;
-                    desired_speed = 0.0;
-                }
                 Fetch::Chasing => {
                     // Aim where the ball will be, not where it is, so a bouncing
                     // ball does not keep swinging the bearing to the side.
