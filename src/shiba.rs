@@ -1450,7 +1450,8 @@ fn classify(s: &Prepared, p: V3) -> u8 {
                 d_surf = seg;
             }
         }
-        if d_surf < 0.02 {
+        let d_base = ((p.x - pose.tail_base.x).powi(2) + (p.y - pose.tail_base.y).powi(2)).sqrt();
+        if d_surf < 0.02 && d_base > 0.14 {
             let d_tail = ((p.x - s.tail_cx).powi(2) + (p.y - s.tail_cy).powi(2)).sqrt();
             return if d_tail >= 0.14 * pose.tail_curl {
                 MAT_URAJIRO
