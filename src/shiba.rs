@@ -1427,12 +1427,28 @@ fn classify(s: &Prepared, p: V3) -> u8 {
         return MAT_URAJIRO;
     }
     if p.x < pose.hip.x + 0.04 && p.y > pose.hip.y + 0.06 {
-        let d_tail = ((p.x - s.tail_cx).powi(2) + (p.y - s.tail_cy).powi(2)).sqrt();
-        if d_tail >= 0.14 * pose.tail_curl && d_tail < 0.26 * pose.tail_curl {
-            return MAT_URAJIRO;
+        let mut d_surf = 1e6_f64;
+        for i in 0..TAIL_SEGMENTS {
+            let a = s.tail[i];
+            let b = s.tail[i + 1];
+            let seg = sd_round_cone(
+                p,
+                v3(a.0, a.1, a.2),
+                v3(b.0, b.1, b.2),
+                a.3,
+                b.3,
+            );
+            if seg < d_surf {
+                d_surf = seg;
+            }
         }
-        if d_tail < 0.14 * pose.tail_curl {
-            return MAT_PRIMARY;
+        if d_surf < 0.05 {
+            let d_tail = ((p.x - s.tail_cx).powi(2) + (p.y - s.tail_cy).powi(2)).sqrt();
+            return if d_tail >= 0.14 * pose.tail_curl {
+                MAT_URAJIRO
+            } else {
+                MAT_PRIMARY
+            };
         }
     }
     MAT_PRIMARY
