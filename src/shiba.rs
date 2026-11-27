@@ -441,9 +441,16 @@ impl Actor {
                     }
                 }
                 Fetch::Chasing => {
-                    desired_heading = bz.atan2(bx);
+                    // Aim where the ball will be, not where it is, so a bouncing
+                    // ball does not keep swinging the bearing to the side.
+                    let pred_x = (self.ball.x + self.ball.vx * 0.25).clamp(0.08, 0.92);
+                    let pred_z = (self.ball.z + self.ball.vz * 0.25).clamp(0.1, 0.92);
+                    let pdx = (pred_x - self.x) * cols;
+                    let pdz = ((pred_z - self.z) * rows * (YARD_BOT - YARD_TOP) * z_slope) / 0.68;
+                    let pdist = (pdx * pdx + pdz * pdz).sqrt();
+                    desired_heading = pdz.atan2(pdx);
                     steer = true;
-                    desired_speed = 1.7 * clamp(dist / (arrival_scale * 1.2), 0.5, 1.0);
+                    desired_speed = 1.7 * clamp(pdist / (arrival_scale * 1.2), 0.5, 1.0);
                     if dist < (scale_px(cols, rows, self.z, 1.0) * 0.44).max(2.5)
                         && self.ball.h < 0.1
                     {
