@@ -1063,6 +1063,12 @@ fn main() -> io::Result<()> {
                 p.hind_right.paw.x, p.hind_right.paw.z,
                 p.hind_left.paw.x, p.hind_left.paw.z
             );
+            let fw = actor.feet_world();
+            eprintln!(
+                "  feet w: fr=({:.3},{:.3},{:.2}) fl=({:.3},{:.3},{:.2}) hr=({:.3},{:.3},{:.2}) hl=({:.3},{:.3},{:.2})",
+                fw[0].0, fw[0].1, fw[0].2, fw[1].0, fw[1].1, fw[1].2,
+                fw[2].0, fw[2].1, fw[2].2, fw[3].0, fw[3].1, fw[3].2
+            );
         }
     } else if let Some(b) = &cfg.behavior {
         match b.as_str() {

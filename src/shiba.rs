@@ -789,6 +789,14 @@ impl Actor {
         }
     }
 
+    pub fn feet_world(&self) -> [(f64, f64, f64); 4] {
+        let mut out = [(0.0, 0.0, 0.0); 4];
+        for i in 0..4 {
+            out[i] = (self.feet[i].wx, self.feet[i].wz, self.feet[i].step);
+        }
+        out
+    }
+
     pub fn pose(&self) -> Pose {
         let breath = (self.time * if self.nap > 0.5 { 1.8 } else { 2.8 }).sin();
         let run = self.run;
@@ -1419,8 +1427,12 @@ fn classify(s: &Prepared, p: V3) -> u8 {
         return MAT_URAJIRO;
     }
     if p.x < pose.hip.x + 0.04 && p.y > pose.hip.y + 0.06 {
-        if ((p.x - s.tail_cx).powi(2) + (p.y - s.tail_cy).powi(2)).sqrt() < 0.14 * pose.tail_curl {
+        let d_tail = ((p.x - s.tail_cx).powi(2) + (p.y - s.tail_cy).powi(2)).sqrt();
+        if d_tail >= 0.14 * pose.tail_curl && d_tail < 0.26 * pose.tail_curl {
             return MAT_URAJIRO;
+        }
+        if d_tail < 0.14 * pose.tail_curl {
+            return MAT_PRIMARY;
         }
     }
     MAT_PRIMARY
