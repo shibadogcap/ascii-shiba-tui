@@ -177,6 +177,10 @@ impl Ball {
     }
     pub fn toss(&mut self, x: f64, z: f64) {
         let (sx, sz, t, g) = (0.5, 0.98, 0.52, 1.65);
+        // Keep the landing spot inside the yard so the ball does not hit the back wall
+        // and fire back toward the camera mid-fetch.
+        let x = x.clamp(0.15, 0.85);
+        let z = z.clamp(0.24, 0.85);
         self.active = true;
         self.caught = false;
         self.x = sx;
@@ -196,7 +200,7 @@ impl Ball {
         self.h += self.vh * dt;
         if self.x < 0.08 { self.x = 0.08; self.vx = self.vx.abs() * 0.55; }
         if self.x > 0.92 { self.x = 0.92; self.vx = -self.vx.abs() * 0.55; }
-        if self.z < 0.08 { self.z = 0.08; self.vz = self.vz.abs() * 0.55; }
+        if self.z < 0.08 { self.z = 0.08; self.vz = self.vz.abs() * 0.3; }
         if self.z > 0.94 { self.z = 0.94; self.vz = -self.vz.abs() * 0.55; }
         if self.h <= 0.0 {
             self.h = 0.0;
